@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jeu de Nim · Apprendre à une machine à apprendre</title>
+<style>
+:root{--y:#FFD100;--yl:#FFF0B3;--k:#0a0a0a;--k2:#1d1d1d;--g:#f2f2f2;--g2:#e2e2e2;--t:#1b1b1b;--mut:#6b6b6b;
+--b:#1f5eff;--r:#e5251f;--ok:#1c8c4a;--okl:#e1f0da;--ko:#b3261e;--kol:#fbe4d6;--wood:#d49a3a;--wood2:#a8721d}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;color:var(--t);background:#fff;line-height:1.4}
+#app{max-width:1340px;margin:0 auto;padding:16px 20px 20px}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.pill{background:var(--y);color:var(--k);font-weight:800;font-size:13px;letter-spacing:.05em;padding:8px 26px;border-radius:12px;white-space:nowrap}
+h1{margin:0;font-size:clamp(22px,3.2vw,38px);font-weight:900;letter-spacing:-.01em}
+.sp{flex:1}
+h2{font-size:26px;margin:0 0 10px}h3{margin:0 0 8px;font-size:17px}
+.btn{font:inherit;font-weight:800;padding:10px 18px;border-radius:12px;border:2px solid var(--k);background:var(--y);color:var(--k);cursor:pointer;transition:transform .12s,box-shadow .12s}
+.btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 4px 0 var(--k)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.dark{background:var(--k);color:var(--y)}.btn.ghost{background:#fff}
+.btn.big{font-size:20px;padding:14px 26px}.btn.small{font-size:13px;padding:6px 12px;border-radius:10px}
+.btn.blue{background:var(--b);color:#fff;border-color:var(--b)}.btn.red{background:var(--r);color:#fff;border-color:var(--r)}
+.mini{font:inherit;font-weight:900;width:26px;height:26px;border-radius:8px;border:2px solid var(--k);background:#fff;cursor:pointer;line-height:1;padding:0}
+.mini:hover{background:var(--y)}
+.card{background:var(--g);border-radius:18px;padding:16px 18px}
+.card.yl{background:var(--yl)}.card.dk{background:var(--k2);color:#fff}
+.small{font-size:13px}.mut{color:var(--mut)}
+.lead{font-size:19px;max-width:900px;margin:0 0 18px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:22px}
+.ing{background:var(--g);border-radius:18px;padding:16px 18px;border-left:8px solid var(--y)}
+.ing .ic{font-size:30px}.ing b{font-size:18px}.ing .ia{display:inline-block;margin-top:6px;background:var(--k);color:var(--y);font-size:12px;font-weight:800;padding:3px 10px;border-radius:20px}
+.mode{border:3px solid var(--k);background:#fff;border-radius:20px;padding:18px;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:transform .12s,box-shadow .12s}
+.mode:hover{transform:translateY(-3px);box-shadow:0 6px 0 var(--k);background:var(--yl)}
+.mode .mi{font-size:34px}.mode b{display:block;font-size:21px;margin:4px 0}.mode span{color:var(--mut);font-size:15px}
+.mode.star{background:var(--k);color:#fff;border-color:var(--k);box-shadow:0 0 0 4px var(--y),0 6px 0 4px var(--k)}
+.mode.star .tag{background:var(--y);color:var(--k);font-size:13px;letter-spacing:.3px}
+.mode.star .mi{display:flex;align-items:center;justify-content:center;width:58px;height:58px;border-radius:50%;background:var(--y);font-size:32px;box-shadow:0 3px 0 #b89300;margin:2px 0 6px}
+.mode.star b{color:var(--y)}
+.mode.star span:not(.tag):not(.mi){color:#fff}
+.mode.star:hover{background:#1c1c1c;box-shadow:0 0 0 4px var(--y),0 9px 0 4px var(--k)}
+.mode .tag{display:inline-block;background:var(--y);color:var(--k);font-size:12px;font-weight:800;border-radius:20px;padding:2px 10px;margin-bottom:4px}
+/* Accueil : grandes tuiles colorées */
+.modes{grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(190px,auto);gap:14px}
+.mode.c{position:relative;overflow:hidden;border:0;border-radius:26px;padding:20px 22px;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;min-height:190px;box-shadow:0 6px 0 rgba(0,0,0,.28)}
+.mode.c:hover{transform:translateY(-3px);box-shadow:0 9px 0 rgba(0,0,0,.28);background:inherit;filter:brightness(1.06)}
+.mode.c .bg{position:absolute;right:-14px;top:-22px;font-size:130px;opacity:.28;transform:rotate(-12deg);line-height:1;color:inherit}
+.mode.c b{font-size:23px;line-height:1.1;margin:0 0 6px;position:relative}
+.mode.c span.d{position:relative;font-size:15px;color:#fff}
+.mode.c .chip{position:relative;align-self:flex-start;background:rgba(0,0,0,.28);color:#fff;font-weight:800;font-size:12px;padding:3px 11px;border-radius:20px;margin-bottom:auto;letter-spacing:.04em;text-transform:uppercase}
+.mode.c.demo{grid-column:span 2;grid-row:span 2;background:linear-gradient(145deg,#FFD100,#ffb300);color:var(--k)}
+.mode.c.demo:hover{background:linear-gradient(145deg,#FFD100,#ffb300)}
+.mode.c.demo .chip{background:var(--k);color:var(--y)}
+.mode.c.demo .bg{font-size:260px;opacity:.22;right:-20px;top:-30px}
+.mode.c.demo b{font-size:36px;color:var(--k)}.mode.c.demo span.d{font-size:18px;max-width:340px;color:var(--k)}
+.mode.c.demo .cta{position:relative;margin-top:14px;align-self:flex-start;background:var(--k);color:var(--y);font-weight:900;padding:11px 22px;border-radius:14px;font-size:17px}
+.mode.c.hh{background:#1f9d55}.mode.c.hm{background:#1f5eff}.mode.c.mm{background:#8a3ffc;grid-column:span 2}
+.mode.c.duel{background:#e5251f;grid-column:span 2}.mode.c.set{background:#2b2b2b;grid-column:span 2}
+@media(max-width:900px){.modes{grid-template-columns:repeat(2,1fr)}.mode.c.demo{grid-column:span 2;grid-row:auto;min-height:260px}.mode.c.mm,.mode.c.duel,.mode.c.set{grid-column:span 1}.mode.c.demo .bg{font-size:180px}}
+@media(max-width:560px){.modes{grid-template-columns:1fr}.mode.c,.mode.c.demo,.mode.c.mm,.mode.c.duel,.mode.c.set{grid-column:auto}}
+.rulebar{margin-top:20px;background:var(--k);color:#fff;border-radius:14px;padding:12px 18px;font-size:15px}
+.rulebar b{color:var(--y)}
+/* jetons */
+.j{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:middle;border:1.5px solid rgba(0,0,0,.35)}
+.j.b{background:var(--b)}.j.r{background:var(--r)}
+.j.big{width:20px;height:20px;border-width:2px}
+.more{font-size:11px;font-weight:800;color:var(--mut);font-style:normal}
+/* play layout */
+.playgrid{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:18px;align-items:start}
+@media(max-width:1000px){.playgrid{grid-template-columns:1fr}}
+.right{display:flex;flex-direction:column;gap:14px}
+.help0 #guideBox{display:none}
+.help0 .cap{display:none}
+.status{background:var(--k);color:#fff;border-radius:16px;padding:14px 20px;font-size:19px;margin-bottom:12px;min-height:56px}
+.status b{color:var(--y)}.status.over{background:var(--y);color:var(--k)}.status.over b{color:var(--k)}
+.status .cb,.guide .cb{color:var(--b);font-weight:900}.status .cr,.guide .cr{color:var(--r);font-weight:900}
+.status .cb{color:#7ea3ff}.status .cr{color:#ff8b86}.status.over .cb{color:var(--b)}.status.over .cr{color:var(--r)}
+.boardcard{background:#fff;border:3px solid var(--k2);border-radius:20px;padding:12px 14px 10px}
+.brainrow{padding:6px 4px 10px;border-radius:14px;transition:background .3s}
+.brainrow.turn{background:linear-gradient(#fffbe6,#fff)}
+.rowhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:800;margin-bottom:4px}
+.rowhead .cap{font-weight:500;color:var(--mut);font-size:13px}
+.resv{margin-left:auto;background:var(--g);border-radius:20px;padding:3px 12px;font-size:13px;font-weight:700;white-space:nowrap}
+.resv b{margin:0 8px 0 2px}
+.cuprow,.sticks{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px}
+.col{position:relative;border-radius:14px;padding:4px 2px 4px;text-align:center}
+.col.active{background:var(--yl);outline:3px solid var(--y)}
+.col.clickable{cursor:pointer;animation:pulse 1.2s infinite}
+.col.shake .cup{animation:shake .5s}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,209,0,.9)}50%{box-shadow:0 0 0 10px rgba(255,209,0,0)}}
+@keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-12deg)}40%{transform:rotate(10deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(6deg)}}
+.jetons{min-height:58px;display:flex;flex-wrap:wrap;align-content:flex-end;justify-content:center;gap:2px;padding:0 3px 3px}
+.cup{height:44px;margin:0 6%;background:var(--k);clip-path:polygon(0 0,100% 0,86% 100%,14% 100%);padding:3px}
+.cup span{display:grid;place-items:center;height:100%;background:#fff;clip-path:polygon(0 0,100% 0,87% 100%,13% 100%);font-weight:900;font-size:20px}
+.col.active .cup span{background:var(--y)}
+.pbar{display:flex;height:7px;border-radius:5px;overflow:hidden;margin:6px 10% 2px;background:var(--g2)}
+.pbar .pb{background:var(--b)}.pbar .pr{background:var(--r)}
+.cnt{display:flex;justify-content:center;gap:10px;font-weight:800;font-size:13px}
+.cnt .cb{color:var(--b)}.cnt .cr{color:var(--r)}
+.aside{height:24px;display:grid;place-items:center}
+.delta{position:absolute;left:50%;top:6px;transform:translateX(-50%);font-weight:900;font-size:15px;padding:1px 8px;border-radius:12px;animation:float 1.8s forwards;z-index:3;white-space:nowrap}
+.delta.up{background:var(--ok);color:#fff}.delta.dn{background:var(--ko);color:#fff}
+@keyframes float{0%{opacity:0;transform:translate(-50%,10px)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-30px)}}
+.col.f-up{animation:fup 1.8s}.col.f-dn{animation:fdn 1.8s}
+@keyframes fup{0%,60%{background:#bfe8c9}100%{background:transparent}}
+@keyframes fdn{0%,60%{background:#f6c4c0}100%{background:transparent}}
+.stickrow{padding:6px 4px 2px}
+.stk{display:flex;flex-direction:column;align-items:center;gap:2px}
+.stk i{display:block;width:14px;height:110px;border-radius:7px;background:linear-gradient(90deg,var(--wood2),var(--wood) 40%,#f0c874 60%,var(--wood2));box-shadow:0 2px 0 rgba(0,0,0,.25);transition:all .6s}
+.stk span{font-size:11px;color:var(--mut);font-weight:700}
+.stk.gone i{opacity:0;transform:translateY(-30px) rotate(25deg)}
+.stk.gone span{opacity:.25}
+.sticklab{font-size:13px;color:var(--mut);margin-top:4px;text-align:center}
+.sticklab b{color:var(--k)}
+.tc{display:flex;gap:14px;align-items:stretch;margin-top:12px;flex-wrap:wrap}
+.tray{flex:1;min-width:230px;background:var(--g);border-radius:16px;padding:10px 14px;display:flex;gap:12px;align-items:center;min-height:74px}
+.bigj{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:24px;border:3px solid rgba(0,0,0,.35);flex:none;animation:pop .5s}
+.bigj.b{background:var(--b)}.bigj.r{background:var(--r)}
+@keyframes pop{0%{transform:scale(.2) rotate(-90deg)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.log{margin-top:12px;padding:10px 16px}.log .lh{font-weight:800;font-size:13px;color:var(--mut)}
+.log ul{margin:4px 0 0;padding-left:18px;font-size:13px;color:#444}
+.guide{font-size:15px}.guide p{margin:6px 0}
+.guide .leg{margin-top:10px;border-top:2px dashed #d6c36a;padding-top:8px;font-size:13px}
+.guide .leg div{margin:3px 0}
+.coach{margin-top:8px;background:#fff;border-left:6px solid var(--k);border-radius:10px;padding:8px 12px;font-size:14px}
+.scoreboard{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.sc{flex:1;border-radius:14px;padding:8px 10px;text-align:center}
+.sc.s0{background:var(--y);color:var(--k)}.sc.s1{background:var(--k);color:#fff}
+.sc .sv{font-size:34px;font-weight:900;line-height:1}
+.sc .sn{font-size:13px;font-weight:800}
+.nm{font:inherit;font-weight:800;font-size:13px;width:100%;text-align:center;border:0;border-bottom:2px dashed currentColor;background:transparent;color:inherit}
+.vs{font-weight:900;color:var(--mut)}
+.gauge{margin:10px 0 4px}.gl{font-size:13px;font-weight:700}
+.gbar{position:relative;height:14px;border-radius:8px;background:var(--g2);overflow:hidden;margin-top:3px}
+.gbar i{position:absolute;left:0;top:0;bottom:0;background:var(--ok);transition:width .6s}
+.gbar u{position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--k)}
+.chart{width:100%;height:auto;margin-top:6px}
+.chart .gl{stroke:#d5d5d5;stroke-width:1}.chart .gl.d{stroke-dasharray:4 4}.chart .ax{font-size:10px;fill:#777}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#444;margin-top:2px}
+.legend i{display:inline-block;width:14px;height:5px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.strip{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}
+.strip i{width:12px;height:12px;border-radius:3px;display:block}
+.strip .w0{background:var(--y);border:1.5px solid var(--k)}.strip .w1{background:var(--k)}
+.opts label{display:block;font-size:13px;font-weight:700;margin:6px 0 2px}
+select,input[type=number],input[type=text]{font:inherit;padding:7px 9px;border-radius:10px;border:2px solid var(--k);background:#fff;width:100%}
+.opts .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.opts .row select{width:auto;flex:1}
+.chk{display:flex!important;gap:8px;align-items:center}.chk input{width:auto}
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;display:grid;place-items:center;padding:16px}
+.modal{background:#fff;border-radius:22px;padding:22px 26px;max-width:640px;width:100%;max-height:92vh;overflow:auto;border:4px solid var(--y)}
+.modal.wide{max-width:1040px}
+.form{display:grid;gap:10px}.form label{font-weight:700;font-size:14px;display:block}.form label select,.form label input{margin-top:3px}
+.mrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:860px){.two{grid-template-columns:1fr}}
+.q{background:var(--g);border-radius:12px;padding:8px 12px;margin:6px 0;font-weight:600;font-size:15px}
+.cuprow.ro .jetons{min-height:44px}
+/* tour */
+.tour{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:var(--k);color:#fff;border:4px solid var(--y);border-radius:20px;padding:14px 20px;width:min(720px,94vw);box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.tour h3{color:var(--y);margin:0 0 4px}.tour p{margin:4px 0 10px;font-size:16px}
+.tour .tb{display:flex;gap:8px;align-items:center}.tour .st{font-size:12px;color:#bbb;flex:1}
+.spot{position:relative;z-index:60;border-radius:14px;box-shadow:0 0 0 4px var(--y),0 0 0 9999px rgba(0,0,0,.62);scroll-margin-bottom:260px;scroll-margin-top:90px;background:#fff}
+.resv.spot{background:var(--g)}
+/* duel */
+.duelcfg{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:900px){.duelcfg{grid-template-columns:1fr}}
+.team{border-radius:20px;padding:16px 18px;border:4px solid var(--k)}
+.team.t0{background:var(--yl);border-color:var(--y)}.team.t1{background:#ececec;border-color:var(--k)}
+.team .nm2{font-size:22px;font-weight:900;border:0;border-bottom:3px dashed var(--k);background:transparent;padding:2px 0;width:100%}
+.trow{display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid rgba(0,0,0,.08)}
+.trow .tn{width:92px;font-size:14px}
+.stp{display:flex;align-items:center;gap:5px;flex:1;justify-content:center}.stp b{min-width:16px;text-align:center}.stp.none{color:#999}
+.lockbox{text-align:center;padding:50px 10px;font-size:18px;font-weight:800;background:rgba(0,0,0,.07);border-radius:14px;margin-top:10px}
+.tcfg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.warn{color:var(--ko);font-weight:700;font-size:13px}
+.duelhead{display:grid;grid-template-columns:1fr 190px 1fr;gap:14px;align-items:center;margin-bottom:14px}
+@media(max-width:800px){.duelhead{grid-template-columns:1fr}}
+.dteam{border-radius:22px;padding:14px 18px;text-align:center}
+.dteam.t0{background:var(--y);color:var(--k)}.dteam.t1{background:var(--k);color:#fff}
+.dteam .dn{font-weight:900;font-size:20px}.dteam .dw{font-size:60px;font-weight:900;line-height:1}
+.dteam .dbar{height:12px;border-radius:8px;background:rgba(128,128,128,.35);overflow:hidden;margin-top:6px}
+.dteam .dbar i{display:block;height:100%;background:currentColor;transition:width .2s}
+.dmid{text-align:center}.vsbig{font-size:34px;font-weight:900}
+.pbar2{height:10px;background:var(--g2);border-radius:8px;overflow:hidden;margin-top:6px}.pbar2 i{display:block;height:100%;background:var(--ok)}
+.verdict{background:var(--y);border:4px solid var(--k);border-radius:22px;padding:18px 22px;margin-top:14px;text-align:center}
+.verdict .vt{font-size:30px;font-weight:900}
+table.st{width:100%;border-collapse:collapse;margin-top:10px;background:#fff;border-radius:12px;overflow:hidden}
+table.st th,table.st td{padding:8px 12px;border-bottom:1px solid var(--g2);text-align:center}
+table.st th:first-child,table.st td:first-child{text-align:left}
+footer{margin-top:22px;color:var(--mut);font-size:13px}
+
+/* ===== TEST : coin explicatif à hauteur fixe (plus de tremblement) ===== */
+:root{--gh:250px}
+#guideBox{position:relative}
+#guideBox #guide{height:var(--gh);overflow-y:auto;overscroll-behavior:contain;padding-right:6px;scrollbar-width:thin}
+#guideBox #guide .leg{display:none}
+#guideBox .gfade{height:22px;margin-top:-22px;position:relative;pointer-events:none;background:linear-gradient(rgba(255,240,179,0),var(--yl))}
+#guideBox .grecap{margin-top:8px;border-top:2px dashed #d6c36a;padding-top:8px;font-size:13px;font-weight:700;display:flex;justify-content:space-between;gap:8px;align-items:center}
+#guideBox .gbtn{font:inherit;font-weight:800;font-size:13px;background:#fff;border:2px solid var(--k);border-radius:10px;padding:2px 10px;cursor:pointer;white-space:nowrap}
+#guideBox .gpop{position:absolute;left:10px;right:10px;bottom:52px;background:#fff;border:3px solid var(--k);border-radius:14px;padding:10px 12px;font-size:14px;box-shadow:0 6px 0 rgba(0,0,0,.25);z-index:5}
+#guideBox .gpop div{margin:4px 0}
+#testbar{position:fixed;right:12px;bottom:12px;z-index:50;background:var(--k);color:#fff;border-radius:14px;padding:8px 12px;font-size:13px;display:flex;gap:8px;align-items:center;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+#testbar b{color:var(--y)}#testbar input{width:110px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <span class="pill">JEU DE NIM</span>
+    <h1 id="title"></h1>
+    <span class="sp"></span>
+    <button class="btn ghost small" data-act="home">🏠 Accueil</button>
+    <button class="btn ghost small" data-act="settings">⚙️ Réglages</button>
+  </header>
+  <main id="main"></main>
+  <footer>CESI — Projet CAIRE · Sensibilisation IA</footer>
+</div>
+<div id="modal-root"></div>
+<div id="tour-root"></div>
+
+<script>
+'use strict';
+/*ENGINE-START*/
+const DEFAULTS={sticks:8,last:'loses',starter:'alt',init:2,reward:1,punish:1,keepOne:true,reserve:0,bias:1,coach:true};
+const S=Object.assign({},DEFAULTS);
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+class Brain{
+  constructor(o){
+    this.N=o.sticks;this.rw=o.reward;this.pun=o.punish;this.keepOne=!!o.keepOne;
+    this.bias=o.bias||1;this.learn=o.learn!==false;this.resMax=o.reserve||0;
+    this.res={b:this.resMax,r:this.resMax};this.cups={};this.games=0;
+    for(let n=1;n<=this.N;n++){
+      const src=o.cups&&o.cups[n];
+      const c=src?{b:src.b,r:src.r}:{b:o.init,r:o.init};
+      if(n===1)c.r=0;
+      this.cups[n]=c;
+    }
+    this.start=clone(this.cups);
+  }
+  probs(n){
+    const c=this.cups[n],wb=c.b*this.bias,wr=c.r,t=wb+wr;
+    return t>0?{b:wb/t,r:wr/t,empty:false}:{b:n>=2?0.5:1,r:n>=2?0.5:0,empty:true};
+  }
+  draw(n){
+    const p=this.probs(n);
+    if(p.empty)return{color:(n>=2&&Math.random()<0.5)?'r':'b',empty:true};
+    return{color:Math.random()<p.b?'b':'r',empty:false};
+  }
+  reward(moves){
+    const ch=[];
+    for(const m of moves){
+      const c=this.cups[m.n];let g=this.rw;
+      if(this.resMax>0)g=Math.min(g,this.res[m.color]);
+      if(g>0){c[m.color]+=g;if(this.resMax>0)this.res[m.color]-=g;}
+      ch.push({n:m.n,color:m.color,d:g});
+    }
+    return ch;
+  }
+  punish(moves){
+    const ch=[];
+    for(const m of moves){
+      const c=this.cups[m.n],floor=this.keepOne?1:0;
+      const t=Math.min(this.pun,Math.max(0,c[m.color]-floor));
+      c[m.color]-=t;if(this.resMax>0)this.res[m.color]+=t;
+      ch.push({n:m.n,color:m.color,d:-t});
+    }
+    return ch;
+  }
+}
+
+/* brains[i] = Brain ou null (joueur qui joue au hasard) */
+function playGame(N,last,brains,starter){
+  let sticks=N,turn=starter,taker=-1;const hist=[[],[]];
+  while(sticks>0){
+    let take;const b=brains[turn];
+    if(b){
+      const d=b.draw(sticks);take=d.color==='b'?1:2;if(take>sticks)take=1;
+      hist[turn].push({n:sticks,color:take===1?'b':'r'});
+    }else take=(sticks>=2&&Math.random()<0.5)?2:1;
+    sticks-=take;
+    if(sticks===0){taker=turn;break;}
+    turn=1-turn;
+  }
+  const loser=last==='loses'?taker:1-taker;
+  return{winner:1-loser,loser,taker,hist};
+}
+function learnFrom(brains,res){
+  for(let i=0;i<2;i++){
+    const b=brains[i];if(!b||!b.learn)continue;
+    if(i===res.winner)b.reward(res.hist[i]);else b.punish(res.hist[i]);
+    b.games++;
+  }
+}
+function level(brain,N,last,games){
+  games=games||400;let w=0;
+  for(let g=0;g<games;g++){if(playGame(N,last,[brain,null],g%2).winner===0)w++;}
+  return w/games;
+}
+function solve(N,last){
+  const win=[null];
+  for(let n=1;n<=N;n++){
+    let w=false;
+    for(const t of[1,2]){
+      if(t>n)continue;
+      if(n-t===0){if(last==='wins')w=true;}
+      else if(!win[n-t])w=true;
+    }
+    win[n]=w;
+  }
+  return win;
+}
+function goodMoves(n,last,win){
+  return[1,2].filter(t=>t<=n&&(n-t===0?last==='wins':!win[n-t]));
+}
+/*ENGINE-END*/
+
+/* ================= UTILITAIRES ================= */
+const $=(s,r)=>(r||document).querySelector(s),$$=(s,r)=>Array.from((r||document).querySelectorAll(s));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const main=$('#main');
+let TM=[];const later=(f,ms)=>{const id=setTimeout(f,ms);TM.push(id);return id;};
+let G=null,D=null,DT=null,DO={n:200},cur='home',TOURI=-1;
+function stopAll(){TM.forEach(clearTimeout);TM=[];if(D&&D.timer){clearInterval(D.timer);D.timer=null;}}
+function setTitle(t){$('#title').textContent=t;document.title='Jeu de Nim · '+t;}
+const plural=(n,w)=>n+' '+w+(n>1?'s':'');
+const ruleText=()=>S.last==='loses'?'Celui qui prend le <b>dernier</b> bâtonnet <b>perd</b>.':'Celui qui prend le <b>dernier</b> bâtonnet <b>gagne</b>.';
+function loadSettings(){try{const j=JSON.parse(localStorage.getItem('nimSettings'));if(j)Object.keys(DEFAULTS).forEach(k=>{if(k in j)S[k]=j[k];});}catch(e){}}
+function saveSettings(){try{localStorage.setItem('nimSettings',JSON.stringify(S));}catch(e){}}
+loadSettings();
+
+function openModal(html,wide){$('#modal-root').innerHTML=`<div class="modal-bg" data-act="bgclose"><div class="modal ${wide?'wide':''}">${html}</div></div>`;}
+function closeModal(){$('#modal-root').innerHTML='';}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+/* ================= NAVIGATION ================= */
+function go(screen,arg){
+  stopAll();closeModal();removeTour();cur=screen;
+  if(screen==='home')renderHome();
+  else if(screen==='play')startMode(arg);
+  else if(screen==='duelSetup')renderDuelSetup();
+  else if(screen==='duelRun')renderDuelRun();
+  window.scrollTo(0,0);
+}
+
+/* ================= ACCUEIL ================= */
+function renderHome(){
+  setTitle('Apprends à une machine à apprendre');G=null;
+  main.innerHTML=`
+  <p class="lead">Des bâtonnets, des gobelets, des jetons de couleur… et une machine qui <b>apprend toute seule</b> à jouer. Personne ne lui donne la stratégie : elle essaie, elle gagne ou elle perd, et elle s'ajuste. C'est le principe de base de nombreuses IA.</p>
+  <div class="trio">
+    <div class="ing"><div class="ic">🥢</div><b>Les bâtonnets</b><br>La situation du jeu. À chaque tour, on en retire 1 ou 2.<br><span class="ia">En IA : l'« état »</span></div>
+    <div class="ing"><div class="ic">🥛</div><b>Les gobelets</b><br>La mémoire de la machine : un gobelet pour chaque situation possible.<br><span class="ia">En IA : la « mémoire »</span></div>
+    <div class="ing"><div class="ic"><i class="j big b"></i> <i class="j big r"></i></div><b>Les jetons</b><br>Les coups possibles : bleu = retirer 1, rouge = retirer 2. Plus il y en a, plus le coup est probable.<br><span class="ia">En IA : les « actions »</span></div>
+  </div>
+  <div class="grid3 modes">
+    <button class="mode c demo" data-act="play" data-mode="demo"><span class="bg" aria-hidden="true">🎓</span><span class="chip">Pour découvrir</span><b>Démo guidée</b><span class="d">Tu joues contre une machine vierge. Chaque élément est expliqué au fil de la partie. Aucune stratégie n'est dévoilée.</span><span class="cta">Lancer la démo ▶</span></button>
+    <button class="mode c hh" data-act="play" data-mode="hh"><span class="bg" aria-hidden="true">🤝</span><span class="chip">À deux</span><b>Humain vs Humain</b><span class="d">Le jeu à deux, sans machine. Pour comprendre les règles avant d'entraîner l'IA.</span></button>
+    <button class="mode c hm" data-act="play" data-mode="hm"><span class="bg" aria-hidden="true">🎮</span><span class="chip">Solo</span><b>Humain vs Machine</b><span class="d">Jeu libre : entraîne la machine, observe ses progrès et choisis ton niveau d'aide.</span></button>
+    <button class="mode c mm" data-act="play" data-mode="mm"><span class="bg" aria-hidden="true">🤖</span><span class="chip">Observer</span><b>Machine vs Machine</b><span class="d">Deux machines s'entraînent l'une contre l'autre. Regarde-les apprendre.</span></button>
+    <button class="mode c duel" data-act="duel"><span class="bg" aria-hidden="true">⚔️</span><span class="chip">Équipes</span><b>Duel d’équipes</b><span class="d">Chaque équipe règle le cerveau de départ de sa machine. Les deux machines s'affrontent : qui gagne ?</span></button>
+    <button class="mode c set" data-act="settings"><span class="bg" aria-hidden="true">⚙️</span><span class="chip">Animateur</span><b>Réglages animateur</b><span class="d">Variante de la règle, nombre de bâtonnets, récompenses, punitions, taille des jetons…</span></button>
+  </div>
+  <div class="rulebar" id="rulebar"></div>`;
+  refreshRuleBar();
+}
+function refreshRuleBar(){
+  const el=$('#rulebar');if(!el)return;
+  el.innerHTML=`Règle en cours : <b>${S.sticks} bâtonnets</b> · on retire <b>1 ou 2</b> bâtonnets par tour · ${ruleText().replace(/<b>/g,'<b>')} · Jetons de départ : <b>${S.init}</b> de chaque couleur · Récompense <b>+${S.reward}</b> · Punition <b>−${S.punish}</b>`;
+}
+
+/* ================= RÉGLAGES ================= */
+function openSettings(){
+  const o=(v,t,sel)=>`<option value="${v}" ${String(sel)===String(v)?'selected':''}>${t}</option>`;
+  openModal(`<h2>⚙️ Réglages animateur</h2>
+  <div class="form">
+    <label>Celui qui prend le dernier bâtonnet…<select id="s_last">${o('loses','perd (comme à Fort Boyard)',S.last)}${o('wins','gagne',S.last)}</select></label>
+    <label>Nombre de bâtonnets au départ (= nombre de gobelets)<input id="s_sticks" type="number" min="4" max="12" value="${S.sticks}"></label>
+    <label>Qui commence ?<select id="s_starter">${o('alt','En alternance',S.starter)}${o('p0','Toujours le 1er joueur (humain, machine A, équipe jaune)',S.starter)}${o('p1','Toujours le 2e joueur (machine, machine B, équipe noire)',S.starter)}</select></label>
+    <label>Jetons de chaque couleur au départ, dans chaque gobelet<input id="s_init" type="number" min="1" max="6" value="${S.init}"></label>
+    <label>Récompense : jetons ajoutés après une victoire<input id="s_reward" type="number" min="0" max="5" value="${S.reward}"></label>
+    <label>Punition : jetons retirés après une défaite<input id="s_punish" type="number" min="0" max="5" value="${S.punish}"></label>
+    <label class="chk"><input id="s_keep" type="checkbox" ${S.keepOne?'checked':''}> Garde-fou : toujours laisser au moins 1 jeton de chaque couleur dans un gobelet</label>
+    <label>Réserve de jetons (stock pour les récompenses)<select id="s_reserve">${o(0,'Illimitée',S.reserve)}${o(20,'20 de chaque couleur',S.reserve)}${o(50,'50 de chaque couleur',S.reserve)}${o(100,'100 de chaque couleur',S.reserve)}</select></label>
+    <label>Taille des jetons (influence le tirage)<select id="s_bias">${o(1,'Identiques : tirage équitable',S.bias)}${o(2,'Jetons bleus plus gros : 2× plus de chances',S.bias)}${o(3,'Jetons bleus beaucoup plus gros : 3× plus de chances',S.bias)}${o(0.5,'Jetons rouges plus gros : 2× plus de chances',S.bias)}${o(0.33,'Jetons rouges beaucoup plus gros : 3× plus de chances',S.bias)}</select></label>
+    <label class="chk"><input id="s_coach" type="checkbox" ${S.coach?'checked':''}> Autoriser le mode « Coach » (conseils de stratégie pour le joueur humain)</label>
+  </div>
+  <div class="mrow"><button class="btn" data-act="savesettings">Enregistrer</button><button class="btn ghost" data-act="defaultsettings">Valeurs par défaut</button><button class="btn ghost" data-act="closemodal">Annuler</button></div>
+  <p class="small mut">Changer le nombre de bâtonnets ou la règle relance la partie en cours. La démo guidée n'affiche jamais de conseil de stratégie.</p>`);
+}
+function saveSettingsFromForm(){
+  const num=(id,a,b,d)=>{const v=parseFloat($(id).value);return isNaN(v)?d:Math.min(b,Math.max(a,v));};
+  const old={sticks:S.sticks,last:S.last};
+  S.last=$('#s_last').value;S.sticks=Math.round(num('#s_sticks',4,12,8));S.starter=$('#s_starter').value;
+  S.init=Math.round(num('#s_init',1,6,2));S.reward=Math.round(num('#s_reward',0,5,1));S.punish=Math.round(num('#s_punish',0,5,1));
+  S.keepOne=$('#s_keep').checked;S.reserve=+$('#s_reserve').value;S.bias=+$('#s_bias').value;S.coach=$('#s_coach').checked;
+  saveSettings();closeModal();applySettingsLive(old);
+}
+function applySettingsLive(old){
+  const ruleChanged=old.sticks!==S.sticks||old.last!==S.last;
+  if(cur==='home'){refreshRuleBar();return;}
+  if(cur==='play'&&G){
+    if(ruleChanged){go('play',G.mode);return;}
+    G.players.forEach(p=>{if(p.brain){p.brain.rw=S.reward;p.brain.pun=S.punish;p.brain.keepOne=S.keepOne;p.brain.bias=S.bias;}});
+    if(!S.coach&&G.help===2)setHelp(1);
+    refreshOpts();refreshStats();return;
+  }
+  if(cur==='duelSetup'||cur==='duelRun'){DT=null;go('duelSetup');}
+}
+
+/* ================= SESSION (sauvegarde locale) ================= */
+const SK=m=>'nimBrain_'+m;
+function saveSession(){
+  if(!G||!(G.mode==='hm'||G.mode==='demo'))return;
+  try{const b=G.players[1].brain;
+    localStorage.setItem(SK(G.mode),JSON.stringify({sig:S.sticks+S.last,brain:{cups:b.cups,res:b.res,games:b.games,start:b.start},scores:G.scores,series:G.series.slice(-400),levels:G.levels[1].slice(-300),gameNo:G.gameNo,trained:G.trained||0,name:G.players[0].name}));}catch(e){}
+}
+function readSession(m){try{const j=JSON.parse(localStorage.getItem(SK(m)));return j&&j.sig===S.sticks+S.last?j:null;}catch(e){return null;}}
+function clearSession(m){try{localStorage.removeItem(SK(m));}catch(e){}}
+
+/* ================= JEU : DÉMARRAGE ================= */
+function mkBrain(){return new Brain({sticks:S.sticks,init:S.init,reward:S.reward,punish:S.punish,keepOne:S.keepOne,reserve:S.reserve,bias:S.bias});}
+function startMode(mode){
+  const saved=(mode==='hm'||mode==='demo')?readSession(mode):null;
+  if(saved&&saved.gameNo+saved.trained>0){
+    openModal(`<h2>Une machine entraînée a été retrouvée</h2><p>Une machine a déjà joué <b>${saved.brain.games} parties</b> sur cet ordinateur (dont ${saved.gameNo} contre un humain). Veux-tu reprendre son entraînement ou repartir d'une machine vierge ?</p>
+    <div class="mrow"><button class="btn" data-act="resume" data-mode="${mode}" data-yes="1">▶ Reprendre</button><button class="btn dark" data-act="resume" data-mode="${mode}" data-yes="0">🆕 Repartir de zéro</button></div>`);
+    setTitle({demo:'Démo guidée',hm:'Humain vs Machine'}[mode]);main.innerHTML='';return;
+  }
+  launch(mode,null);
+}
+function launch(mode,saved){
+  closeModal();stopAll();
+  const H=n=>({kind:'human',name:n}),M=n=>({kind:'machine',name:n,brain:mkBrain()});
+  G={mode,gameNo:0,trained:0,scores:[0,0],series:[],levels:[[],[]],sticks:S.sticks,turn:0,hist:[[],[]],over:false,phase:'idle',
+     speed:mode==='demo'?'step':'auto',help:mode==='hh'?0:1,hints:0,chain:mode==='mm',log:[],lastDraw:null,locked:false,learned:true,paused:false,flash:{},gk:null,winner:-1};
+  G.players=mode==='hh'?[H('Joueur 1'),H('Joueur 2')]:mode==='mm'?[M('Machine A'),M('Machine B')]:[H('Joueur'),M('La machine')];
+  if(saved){
+    const b=G.players[1].brain;Object.assign(b.cups,saved.brain.cups);b.res=saved.brain.res;b.games=saved.brain.games;b.start=saved.brain.start;
+    G.scores=saved.scores;G.series=saved.series;G.levels[1]=saved.levels;G.gameNo=saved.gameNo;G.trained=saved.trained||0;G.players[0].name=saved.name||'Joueur';
+  }
+  renderPlayShell();
+  G.players.forEach((p,i)=>{if(p.brain&&!G.levels[i].length)G.levels[i].push({g:0,v:level(p.brain,S.sticks,S.last,500)});});
+  buildBoard();refreshStats();refreshOpts();
+  if(mode==='demo'&&!saved){G.locked=true;setStatus('👋 Prêt ? Suis le guide pour découvrir le dispositif.');guide('intro');showTour(0);}
+  else newGame();
+}
+
+function renderPlayShell(){
+  setTitle({demo:'Démo guidée',hm:'Humain vs Machine',hh:'Humain vs Humain',mm:'Machine vs Machine'}[G.mode]);
+  main.innerHTML=`<div class="playgrid ${G.help===0?'help0':''}" id="playroot">
+   <div class="left">
+     <div class="status" id="status"></div>
+     <div class="boardcard" id="board"></div>
+     <div class="tc"><div class="tray" id="tray"></div><div class="controls" id="controls"></div></div>
+     <div class="card log"><div class="lh">Journal</div><ul id="log"></ul></div>
+   </div>
+   <aside class="right">
+     <div class="card yl guide" id="guideBox"><h3>💡 Le coin explicatif</h3><div id="guide"></div><div class="gfade"></div>
+       <div class="grecap"><span>🥢 Bâtonnets · 🥛 Gobelets · 🔵🔴 Jetons · 🏆 Récompense / punition</span><button type="button" class="gbtn" data-act="grecap" aria-expanded="false">▾ Rappel</button></div>
+       <div class="gpop" id="gpop" hidden>
+         <div>🥢 <b>Bâtonnets</b> = la situation (« état »)</div><div>🥛 <b>Gobelets</b> = la mémoire de la machine</div>
+         <div>🔵🔴 <b>Jetons</b> = les coups possibles (« actions »), leur nombre = la préférence</div><div>🏆 <b>Récompense / punition</b> = l’apprentissage</div>
+       </div></div>
+     <div class="card" id="stats"></div>
+     <div class="card opts" id="opts"></div>
+   </aside></div>`;
+  showTray(null);
+}
+
+/* ================= PLATEAU ================= */
+function dots(k,col){const m=Math.min(k,20);let s='';for(let q=0;q<m;q++)s+=`<i class="j ${col}"></i>`;if(k>m)s+=`<em class="more">+${k-m}</em>`;return s;}
+function cupsHTML(brain,aside,flash){
+  aside=aside||{};flash=flash||{};let s='';
+  for(let n=brain.N;n>=1;n--){
+    const c=brain.cups[n],p=brain.probs(n),a=aside[n],f=flash[n];
+    const vb=c.b-(a==='b'?1:0),vr=c.r-(a==='r'?1:0),pb=Math.round(p.b*100),pr=100-pb;
+    s+=`<div class="col ${f?(f.d>0?'f-up':'f-dn'):''}" data-act="cupclick" data-n="${n}" title="Gobelet ${n} : ${pb} % de chances de retirer 1 bâtonnet, ${pr} % d'en retirer 2">
+      ${f&&f.d?`<div class="delta ${f.d>0?'up':'dn'}">${f.d>0?'+':'−'}${Math.abs(f.d)} <i class="j ${f.color}"></i></div>`:''}
+      <div class="jetons">${dots(vb,'b')}${dots(vr,'r')}</div>
+      <div class="cup"><span>${n}</span></div>
+      <div class="pbar"><i class="pb" style="width:${pb}%"></i><i class="pr" style="width:${pr}%"></i></div>
+      <div class="cnt"><span class="cb">${vb}</span><span class="cr">${n>=2?vr:'–'}</span></div>
+      <div class="aside">${a?`<i class="j big ${a}" title="Jeton posé de côté pendant la partie"></i>`:''}</div></div>`;
+  }
+  return s;
+}
+function resHTML(b){const f=v=>b.resMax>0?v:'∞';return `Réserve <i class="j b"></i><b>${f(b.res.b)}</b><i class="j r"></i><b>${f(b.res.r)}</b>`;}
+function buildBoard(){
+  const N=S.sticks;
+  const row=i=>`<div class="brainrow" data-i="${i}"><div class="rowhead"><span>🤖 ${esc(G.players[i].name)}</span><span class="cap">— sa mémoire : un gobelet par situation</span><span class="resv">${resHTML(G.players[i].brain)}</span></div><div class="cuprow" style="--n:${N}"></div></div>`;
+  let cols='';for(let n=N;n>=1;n--)cols+=`<div class="stk" data-n="${n}"><i></i><span>${n}</span></div>`;
+  const sticks=`<div class="stickrow"><div class="sticks" style="--n:${N}">${cols}</div><div class="sticklab cap">🥢 Les bâtonnets = la situation du jeu · il en reste <b class="sleft"></b></div></div>`;
+  const sl=`<div class="sticklab" style="display:none"></div>`;
+  let h='';
+  if(G.mode==='mm')h=row(0)+sticks+row(1);
+  else if(G.mode==='hh')h=sticks.replace('cap">','">');
+  else h=row(1)+sticks;
+  $('#board').innerHTML=h;
+  refreshCups();refreshSticks();
+}
+function refreshCups(){
+  G.players.forEach((p,i)=>{
+    if(!p.brain)return;const row=$(`.brainrow[data-i="${i}"]`);if(!row)return;
+    const aside={};if(!G.learned)G.hist[i].forEach(m=>aside[m.n]=m.color);
+    $('.cuprow',row).innerHTML=cupsHTML(p.brain,aside,(G.flash&&G.flash[i])||{});
+    $('.resv',row).innerHTML=resHTML(p.brain);
+  });
+  G.flash={};refreshActive();
+}
+function refreshSticks(){
+  $$('.stk').forEach(s=>s.classList.toggle('gone',+s.dataset.n>G.sticks));
+  $$(".sleft").forEach(e=>e.textContent=plural(G.sticks,'bâtonnet'));
+}
+function refreshActive(){
+  $$('.col.active').forEach(e=>e.classList.remove('active','clickable'));
+  $$('.brainrow.turn').forEach(e=>e.classList.remove('turn'));
+  if(G.over||G.phase==='idle')return;
+  const p=G.players[G.turn];if(!p.brain)return;
+  const row=$(`.brainrow[data-i="${G.turn}"]`);if(!row)return;row.classList.add('turn');
+  const col=$(`.col[data-n="${G.sticks}"]`,row);
+  if(col){col.classList.add('active');if(G.phase==='await-draw')col.classList.add('clickable');}
+}
+function setStatus(h,cls){const s=$('#status');if(s){s.className='status '+(cls||'');s.innerHTML=h;}}
+function setControls(h){const c=$('#controls');if(c)c.innerHTML=h;}
+function showTray(h){const t=$('#tray');if(t)t.innerHTML=h||'<span class="mut small">Ici apparaîtra le dernier coup joué.</span>';}
+function logAdd(t){G.log.unshift(t);G.log=G.log.slice(0,7);const l=$('#log');if(l)l.innerHTML=G.log.map(x=>`<li>${x}</li>`).join('');}
+
+/* ================= DÉROULEMENT D'UNE PARTIE ================= */
+const starterFor=g=>S.starter==='alt'?g%2:(S.starter==='p1'?1:0);
+function newGame(){
+  stopAll();
+  G.sticks=S.sticks;G.hist=[[],[]];G.over=false;G.hints=0;G.lastDraw=null;G.learned=false;G.winner=-1;G.locked=false;
+  G.turn=starterFor(G.gameNo);G.phase='idle';
+  buildBoard();showTray(null);
+  logAdd(`<b>Partie ${G.gameNo+1}</b> — ${esc(G.players[G.turn].name)} commence.`);
+  guide('start');
+  later(proceed,300);
+}
+function proceed(){
+  if(G.over||G.locked)return;
+  const p=G.players[G.turn],nm=esc(p.name);
+  if(p.kind==='human'){
+    G.phase='human';refreshActive();
+    setStatus(G.mode==='hh'?`🧑 Au tour de <b>${nm}</b> : retire <b>1</b> ou <b>2</b> bâtonnets (il en reste ${G.sticks}).`:`🧑 <b>${nm}</b>, à toi : retire <b>1</b> ou <b>2</b> bâtonnets (il en reste ${G.sticks}).`);
+    setControls(`<button class="btn big" data-act="take" data-t="1">Retirer 1 🥢</button><button class="btn big dark" data-act="take" data-t="2" ${G.sticks<2?'disabled':''}>Retirer 2 🥢🥢</button>${G.help===2&&S.coach&&G.mode!=='demo'?'<button class="btn ghost" data-act="hint">💡 Un indice</button>':''}`);
+    guide('human');
+  }else{
+    const n=G.sticks;
+    if(G.speed==='step'){
+      G.phase='await-draw';refreshActive();
+      setStatus(`🤖 Au tour de <b>${nm}</b> : il reste <b>${n}</b> bâtonnets, elle ouvre le <b>gobelet ${n}</b>. Clique dessus pour piocher !`);
+      setControls(`<button class="btn big" data-act="draw">🎲 Piocher dans le gobelet ${n}</button>`);
+      guide('mwait',{n,i:G.turn});
+    }else{
+      G.phase='machine';refreshActive();
+      setStatus(`🤖 <b>${nm}</b> ouvre le gobelet <b>${n}</b>…`);setControls('');guide('mwait',{n,i:G.turn});
+      later(machineDraw,G.speed==='fast'?250:900);
+    }
+  }
+}
+function humanMove(t){
+  if(G.phase!=='human'||t>G.sticks)return;
+  const before=G.sticks;
+  G.phase='moving';setControls('');
+  showTray(`<div class="bigj" style="background:#555">${t}</div><div><b>${esc(G.players[G.turn].name)}</b> retire ${plural(t,'bâtonnet')}.</div>`);
+  if(G.help===2&&S.coach&&G.mode!=='demo'){const fb=coachFeedback(before,t);if(fb)showCoach(fb);}
+  applyMove(G.turn,t);
+}
+function machineDraw(){
+  if(G.phase!=='await-draw'&&G.phase!=='machine')return;
+  G.phase='drawing';
+  const p=G.players[G.turn],n=G.sticks,d=p.brain.draw(n);
+  let take=d.color==='b'?1:2;if(take>n)take=1;const color=take===1?'b':'r';
+  G.hist[G.turn].push({n,color});G.lastDraw={who:G.turn,n,color,take,empty:d.empty};
+  const col=$(`.brainrow[data-i="${G.turn}"] .col[data-n="${n}"]`);if(col){col.classList.add('shake');}
+  refreshCups();const c2=$(`.brainrow[data-i="${G.turn}"] .col[data-n="${n}"]`);if(c2)c2.classList.add('shake');
+  const nm=esc(p.name);
+  showTray(`<div class="bigj ${color}">${take}</div><div><b>${nm}</b> a pioché un jeton <b class="c${color}">${color==='b'?'bleu':'rouge'}</b> dans le gobelet ${n} → elle retire <b>${plural(take,'bâtonnet')}</b>.</div>`);
+  setStatus(`🎲 Jeton <b class="c${color}">${color==='b'?'bleu':'rouge'}</b> ! ${nm} retire <b>${plural(take,'bâtonnet')}</b>.`);
+  guide('drawn',G.lastDraw);
+  logAdd(`${nm} : gobelet ${n} → jeton ${color==='b'?'bleu':'rouge'} → −${take}`);
+  if(G.speed==='step'){G.phase='await-apply';setControls(`<button class="btn big" data-act="apply">▶ La machine obéit au jeton</button>`);}
+  else{setControls('');later(()=>{if(G.phase==='drawing')applyMove(G.turn,take);},G.speed==='fast'?400:1200);}
+}
+function applyMove(i,take){
+  G.sticks-=take;refreshSticks();
+  if(G.players[i].kind==='human')logAdd(`${esc(G.players[i].name)} retire ${plural(take,'bâtonnet')}.`);
+  if(G.sticks<=0){G.sticks=0;finish(i);return;}
+  G.turn=1-i;G.phase='between';
+  later(proceed,G.speed==='fast'?200:650);
+}
+function finish(taker){
+  const loser=S.last==='loses'?taker:1-taker,winner=1-loser;
+  G.over=true;G.phase='over';G.winner=winner;G.gameNo++;G.scores[winner]++;G.series.push(winner);refreshActive();
+  const wn=esc(G.players[winner].name),tn=esc(G.players[taker].name);
+  const icon=G.players[winner].kind==='machine'?'🤖':'🏆';
+  setStatus(`${icon} <b>${wn}</b> gagne la partie ! <span style="font-weight:500">(${tn} a pris le dernier bâtonnet)</span>`,'over');
+  logAdd(`<b>${wn} gagne</b> (${tn} a pris le dernier bâtonnet).`);
+  if(!G.players.some(p=>p.brain)){setControls('<button class="btn big" data-act="newgame">▶ Nouvelle partie</button>');refreshStats();guide('hhover',{winner});return;}
+  if(G.speed==='step'){
+    G.phase='await-learn';guide('over',{winner});
+    setControls('<button class="btn big" data-act="learn">🧠 Voir ce que la machine apprend</button>');refreshStats();
+  }else{applyLearning();}
+}
+function applyLearning(){
+  if(G.phase!=='await-learn'&&G.phase!=='over')return;
+  G.phase='done';G.flash={};
+  G.players.forEach((p,i)=>{
+    if(!p.brain||!p.brain.learn)return;
+    const won=i===G.winner,ch=won?p.brain.reward(G.hist[i]):p.brain.punish(G.hist[i]);p.brain.games++;
+    G.flash[i]={};ch.forEach(c=>{G.flash[i][c.n]={d:c.d,color:c.color};});
+    const txt=ch.map(c=>`gobelet ${c.n} ${c.d>0?'+':c.d<0?'−':'±'}${Math.abs(c.d)} ${c.color==='b'?'bleu':'rouge'}`).join(' · ');
+    logAdd(`${won?'✅ Récompense':'❌ Punition'} de ${esc(p.name)} : ${txt||'—'}`);
+  });
+  G.learned=true;refreshCups();
+  G.players.forEach((p,i)=>{if(p.brain)G.levels[i].push({g:p.brain.games,v:level(p.brain,S.sticks,S.last,400)});});
+  refreshStats();saveSession();
+  const human=G.players.some(p=>p.kind==='human');
+  guide('learned',{winner:G.winner});
+  if(G.chain&&!human){
+    setControls(`<button class="btn" data-act="pause">${G.paused?'▶ Reprendre':'⏸ Pause'}</button><span class="mut small">La partie suivante démarre toute seule…</span>`);
+    if(!G.paused&&G.speed!=='step')later(newGame,G.speed==='fast'?600:1800);
+    else setControls('<button class="btn big" data-act="newgame">▶ Partie suivante</button>');
+  }else setControls('<button class="btn big" data-act="newgame">▶ Nouvelle partie</button>');
+}
+function kick(){
+  if(!G||G.locked)return;
+  if(G.phase==='await-draw'&&G.speed!=='step')later(machineDraw,300);
+  else if(G.phase==='await-apply'&&G.speed!=='step')later(()=>applyMove(G.turn,G.lastDraw.take),300);
+  else if(G.phase==='await-learn'&&G.speed!=='step')applyLearning();
+  else if(G.phase==='done'&&G.chain&&!G.paused&&G.speed!=='step')later(newGame,800);
+}
+
+/* ================= LOTS D'ENTRAÎNEMENT ================= */
+function runBatch(n){
+  stopAll();G.phase='done';
+  const brains=G.players.map(p=>p.brain),per=Math.max(1,Math.floor(n/30));
+  for(let g=0;g<n;g++){
+    const r=playGame(S.sticks,S.last,brains,starterFor(G.gameNo));learnFrom(brains,r);
+    G.scores[r.winner]++;G.series.push(r.winner);G.gameNo++;
+    if((g+1)%per===0||g===n-1)brains.forEach((b,i)=>G.levels[i].push({g:b.games,v:level(b,S.sticks,S.last,300)}));
+  }
+  logAdd(`⚡ ${n} parties jouées d'un coup entre les deux machines.`);
+  G.over=false;G.learned=true;G.hist=[[],[]];buildBoard();refreshStats();
+  setStatus(`⚡ ${n} parties viennent d'être jouées. Regarde l'évolution des gobelets et du niveau !`);
+  setControls('<button class="btn big" data-act="newgame">▶ Une partie à regarder</button>');
+}
+function train(n){
+  const i=G.players.findIndex(p=>p.brain),b=G.players[i].brain,per=Math.max(1,Math.floor(n/25));
+  for(let g=0;g<n;g++){
+    const brains=i===0?[b,null]:[null,b],r=playGame(S.sticks,S.last,brains,g%2);learnFrom(brains,r);
+    if((g+1)%per===0||g===n-1)G.levels[i].push({g:b.games,v:level(b,S.sticks,S.last,300)});
+  }
+  G.trained+=n;logAdd(`🏋 ${n} parties d'entraînement contre un adversaire qui joue au hasard.`);
+  refreshCups();refreshStats();saveSession();
+}
+
+/* ================= STATS / OPTIONS ================= */
+function movAvg(series,idx,w){const pts=[];for(let i=0;i<series.length;i++){const sl=series.slice(Math.max(0,i-w+1),i+1);pts.push({x:i+1,y:sl.filter(x=>x===idx).length/sl.length});}return pts;}
+function chartSVG(series,xmax,xl){
+  const w=440,h=180,l=36,r=10,t=10,b=24,W=w-l-r,H=h-t-b;xmax=Math.max(xmax,5);
+  const X=x=>l+W*x/xmax,Y=y=>t+H*(1-y);
+  let s=`<svg viewBox="0 0 ${w} ${h}" class="chart" role="img">`;
+  [0,0.5,1].forEach(v=>{s+=`<line x1="${l}" x2="${w-r}" y1="${Y(v)}" y2="${Y(v)}" class="gl${v===0.5?' d':''}"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end" class="ax">${v*100}%</text>`;});
+  s+=`<text x="${l}" y="${h-6}" class="ax">0</text><text x="${w-r}" y="${h-6}" text-anchor="end" class="ax">${xmax} ${xl||'parties'}</text>`;
+  series.forEach(se=>{if(!se.pts.length)return;s+=`<polyline points="${se.pts.map(p=>X(p.x).toFixed(1)+','+Y(p.y).toFixed(1)).join(' ')}" fill="none" stroke="${se.color}" stroke-width="${se.w||3}" stroke-linejoin="round" stroke-linecap="round" ${se.dash?'stroke-dasharray="5 4"':''}/>`;});
+  return s+'</svg>';
+}
+const P0C='#e0a800',P1C='#0a0a0a';
+function refreshStats(){
+  const el=$('#stats');if(!el)return;const P=G.players;
+  let h='<div class="scoreboard">';
+  P.forEach((p,i)=>{h+=`<div class="sc s${i}"><div class="sn">${p.kind==='machine'?'🤖':'🧑'} ${p.kind==='human'?`<input class="nm" data-bind="pname" data-i="${i}" value="${esc(p.name)}" maxlength="14">`:esc(p.name)}</div><div class="sv">${G.scores[i]}</div></div>`;if(i===0)h+='<div class="vs">VS</div>';});
+  h+=`</div><div class="small mut">Parties jouées : <b>${G.gameNo}</b>${G.trained?` · entraînement : <b>${G.trained}</b>`:''}</div>`;
+  const bi=P.map((p,i)=>p.brain?i:-1).filter(i=>i>=0);
+  if(bi.length){
+    bi.forEach(i=>{const lv=G.levels[i],v=lv.length?lv[lv.length-1].v:0.5;
+      h+=`<div class="gauge"><div class="gl">Niveau de ${esc(P[i].name)} : <b>${Math.round(v*100)} %</b> <span class="mut" title="Part de victoires face à un adversaire qui joue au hasard. 50 % = la machine joue elle-même au hasard.">ⓘ</span></div><div class="gbar"><i style="width:${v*100}%"></i><u></u></div></div>`;});
+    h+=`<div class="small mut">Niveau = % de victoires face à un adversaire qui joue au hasard (50 % = elle joue au hasard).</div>`;
+    const ser=bi.map(i=>({pts:G.levels[i].map(p=>({x:p.g,y:p.v})),color:i?P1C:P0C,w:3}));
+    const xmax=Math.max(...bi.map(i=>P[i].brain.games));
+    h+=chartSVG(ser,xmax,'parties d’entraînement')+`<div class="legend">${bi.map(i=>`<span><i style="background:${i?P1C:P0C}"></i>Niveau de ${esc(P[i].name)}</span>`).join('')}</div>`;
+  }
+  if(G.series.length){h+=`<div class="small mut" style="margin-top:8px">Dernières parties (${P.map((p,i)=>`<span style="font-weight:800">■</span> ${esc(p.name)}`.replace('<span',`<span style="color:${i?P1C:P0C}"`)).join(' · ')}) :</div><div class="strip">${G.series.slice(-40).map(w=>`<i class="w${w}"></i>`).join('')}</div>`;}
+  el.innerHTML=h;
+}
+function refreshOpts(){
+  const el=$('#opts');if(!el)return;const m=G.mode,hasB=G.players.some(p=>p.brain);
+  const coachOK=S.coach&&m!=='demo'&&m!=='mm';
+  const o=(v,t,sel,dis)=>`<option value="${v}" ${String(sel)===String(v)?'selected':''} ${dis?'disabled':''}>${t}</option>`;
+  let h=`<label>Aide pendant le jeu</label><select data-bind="help">${o(0,'Sans aide',G.help)}${o(1,'Guide : explications sur les éléments',G.help)}${m==='mm'?'':o(2,coachOK?'Coach : explications + conseils de stratégie':'Coach (indisponible ici)',G.help,!coachOK)}</select>`;
+  if(hasB)h+=`<label>Vitesse de la machine</label><select data-bind="speed">${o('step','Pas à pas (je clique à chaque étape)',G.speed)}${o('auto','Automatique',G.speed)}${o('fast','Rapide',G.speed)}</select>`;
+  h+='<div class="row">';
+  if(m==='mm')h+=`<button class="btn small" data-act="batch" data-n="10">⚡ ×10</button><button class="btn small" data-act="batch" data-n="100">⚡ ×100</button><button class="btn small" data-act="batch" data-n="1000">⚡ ×1000</button>`;
+  if(m==='hm')h+=`<select id="trainN"><option value="20">20 parties</option><option value="100" selected>100 parties</option><option value="500">500 parties</option></select><button class="btn small" data-act="train">🏋 Entraîner seule (adversaire au hasard)</button>`;
+  if(hasB)h+=`<button class="btn small dark" data-act="debrief">📊 Bilan / débrief</button>`;
+  h+=`<button class="btn small ghost" data-act="resetbrain">🧹 ${hasB?'Machine vierge':'Remettre à zéro'}</button></div>`;
+  el.innerHTML=h;
+}
+function setHelp(v){G.help=v;$('#playroot').classList.toggle('help0',v===0);if(G.phase==='human')proceed();else if(G.gk)guide(G.gk.k,G.gk.c);refreshOpts();}
+
+/* ================= COIN EXPLICATIF ================= */
+const TIPS=[
+ 'Cette machine ne connaît <b>pas les règles</b> : elle pioche, elle obéit, puis elle se souvient de ce qui a marché.',
+ 'Au début, tous les coups sont aussi probables : la machine joue au hasard. C’est l’<b>exploration</b>.',
+ 'Plus un coup a de jetons, plus il sera joué. C’est l’<b>exploitation</b> de ce qui a déjà marché.',
+ 'Ce principe s’appelle l’<b>apprentissage par renforcement</b> : essayer, observer le résultat, ajuster.',
+ 'Une seule partie ne prouve rien : la chance peut tromper la machine. C’est la <b>répétition</b> qui rend l’apprentissage fiable.',
+ 'Après une victoire, <i>tous</i> les coups de la partie sont récompensés, même les moins bons. Il faut beaucoup de parties pour que les bons coups ressortent.',
+ 'Les gobelets proches de la fin de la partie apprennent en premier : le résultat y est connu plus vite.',
+ 'Le garde-fou (toujours au moins 1 jeton de chaque couleur) garde la machine <b>curieuse</b> : elle continue de tester tous les coups.'
+];
+function guide(k,c){
+  G.gk={k,c};const el=$('#guide');if(!el||G.help===0)return;
+  const nm=i=>esc(G.players[i].name),m=G.mode,bias=S.bias!==1;
+  let h='';
+  switch(k){
+  case 'intro':h='<p>Bienvenue ! Le guide va te montrer le rôle de chaque élément. Appuie sur <b>Suivant</b>.</p>';break;
+  case 'start':
+    h=`<p><b>🥢 Les bâtonnets</b> donnent la <i>situation</i> du jeu : il y en a <b>${S.sticks}</b>. À chaque tour, on en retire <b>1 ou 2</b>. ${ruleText()}</p>`+(m==='hh'?'<p>Ici, pas de machine : c’est le jeu tout simple. Jouez quelques parties pour comprendre la règle.</p>':`<p><b>🥛 Les gobelets</b> sont la <i>mémoire</i> de la machine : un gobelet pour chaque nombre de bâtonnets restants.</p><p><b>${nm(G.turn)}</b> commence cette partie.</p>`);break;
+  case 'human':
+    h=m==='hh'?`<p>À <b>${nm(G.turn)}</b> de jouer. Retire 1 ou 2 bâtonnets, puis passe la main.</p>`:`<p>À toi de jouer ! Retire 1 ou 2 bâtonnets.</p><p>Pendant ce temps, la machine <b>ne réfléchit pas</b> : au prochain tour elle ouvrira simplement le gobelet qui correspond au nombre de bâtonnets restants.</p>`;
+    if(G.help===2&&S.coach&&m!=='demo')h+='<div class="coach" id="coach">Besoin d’aide ? Clique sur « 💡 Un indice » : tu auras des conseils progressifs.</div>';
+    break;
+  case 'mwait':{
+    const b=G.players[c.i].brain,cu=b.cups[c.n],p=b.probs(c.n);
+    h=`<p>Il reste <b>${c.n}</b> bâtonnets, donc <b>${nm(c.i)}</b> ouvre le <b>gobelet ${c.n}</b>.</p><p>Dans ce gobelet : <b class="cb">${cu.b} jeton${cu.b>1?'s':''} bleu${cu.b>1?'s':''}</b> (retirer 1) et <b class="cr">${cu.r} jeton${cu.r>1?'s':''} rouge${cu.r>1?'s':''}</b> (retirer 2).</p>`;
+    h+=p.empty?'<p>⚠️ Le gobelet est vide : elle ne sait pas quoi jouer et choisira au hasard.</p>':`<p>Elle pioche <b>les yeux fermés</b> : <b class="cb">${Math.round(p.b*100)} %</b> de chances de tirer un bleu, <b class="cr">${Math.round(p.r*100)} %</b> un rouge. C’est le <i>tirage</i>.${bias?' (Les jetons ne sont pas de la même taille : les plus gros sont plus faciles à attraper !)':''}</p>`;
+    if(G.speed==='step')h+='<p>👉 Clique sur le gobelet qui brille ou sur le bouton.</p>';break;}
+  case 'drawn':h=`<p>Le jeton est <b class="c${c.color}">${c.color==='b'?'bleu':'rouge'}</b> : par convention, ${c.color==='b'?'bleu = 1 bâtonnet':'rouge = 2 bâtonnets'}. ${c.empty?'(Gobelet vide : coup choisi au hasard.) ':''}La machine <b>obéit</b> sans réfléchir.</p><p>Le jeton est <b>posé de côté</b> : c’est la trace de ce qu’elle a joué pendant cette partie. À la fin, selon le résultat, on décidera de ce qu’on en fait.</p>`;break;
+  case 'over':{const mw=G.players[c.winner].kind==='machine';
+    h=`<p>La partie est terminée : <b>${nm(c.winner)}</b> gagne.</p><p>Maintenant vient le moment clé : la machine va <b>apprendre de ce résultat</b>. ${mw?'Elle a gagné : elle sera <b>récompensée</b>.':'Elle a perdu : elle sera <b>punie</b>.'}</p>`;break;}
+  case 'learned':{const mw=G.players.some((p,i)=>p.brain&&i===c.winner);const tip=TIPS[(G.gameNo-1)%TIPS.length];
+    h=(mw?`<p>✅ <b>Récompense</b> : chaque jeton joué retourne dans son gobelet avec <b>${S.reward} jeton${S.reward>1?'s':''} de la même couleur en plus</b> (pris dans la réserve). Ce coup sera <i>plus probable</i> la prochaine fois.</p>`:'')+(G.players.some((p,i)=>p.brain&&i!==c.winner)?`<p>❌ <b>Punition</b> : les jetons joués pendant cette partie perdue sont <b>retirés</b> des gobelets${S.punish>1?` (${S.punish} par coup)`:''} et rangés en réserve. Ce coup sera <i>moins probable</i>.${S.keepOne?' Il reste toujours au moins 1 jeton de chaque couleur.':''}</p>`:'');
+    h+=`<p class="small" style="background:#fff;border-radius:10px;padding:6px 10px">💭 ${tip}</p>`;break;}
+  case 'hhover':h=`<p><b>${nm(c.winner)}</b> a gagné. Rejouez : après quelques parties, vous commencerez à repérer des astuces.</p>`;break;
+  }
+  if(m!=='hh')h+=`<div class="leg"><div>🥢 <b>Bâtonnets</b> = la situation (« état »)</div><div>🥛 <b>Gobelets</b> = la mémoire de la machine</div><div><i class="j b"></i><i class="j r"></i> <b>Jetons</b> = les coups possibles (« actions »), leur nombre = la préférence</div><div>🏆 <b>Récompense / punition</b> = l’apprentissage</div></div>`;
+  el.innerHTML=h;
+}
+
+/* ================= COACH ================= */
+function coachInfo(){const win=solve(S.sticks,S.last);return{win,good:goodMoves(G.sticks,S.last,win),trap:win.map((w,i)=>w===false?i:-1).filter(i=>i>0)};}
+function showCoach(t){const c=$('#coach');if(c)c.innerHTML=t;}
+function coachHint(){
+  const info=coachInfo(),n=G.sticks;G.hints++;
+  if(G.hints===1)return 'Avant de jouer, regarde <b>combien de bâtonnets il restera</b> à ton adversaire. Certains nombres sont <i>piégeants</i> pour celui qui doit jouer.';
+  if(!info.good.length)return 'Position difficile : contre un adversaire parfait, tous les coups perdent. Joue au hasard et <b>espère une erreur</b> !';
+  if(G.hints===2)return `Les nombres qui piègent celui qui doit jouer sont : <b>${info.trap.join(', ')}</b>. Essaie de lui en laisser un !`;
+  return `Le meilleur coup : retirer <b>${plural(info.good[0],'bâtonnet')}</b> (il en restera ${n-info.good[0]}).`;
+}
+function coachFeedback(before,t){
+  const win=solve(S.sticks,S.last),good=goodMoves(before,S.last,win);
+  if(!good.length)return 'Tu étais dans une position difficile : tous les coups perdaient face à un adversaire parfait. Bien tenté !';
+  if(good.includes(t))return `✅ <b>Excellent coup !</b> Tu laisses ${before-t} bâtonnet${before-t>1?'s':''} : un nombre piégeant.`;
+  return `🤔 Il existait un meilleur coup : retirer <b>${plural(good[0],'bâtonnet')}</b>.`;
+}
+
+/* ================= VISITE GUIDÉE (démo) ================= */
+function TOUR(){return[
+ {t:'Bienvenue 👋',h:'Dans ce jeu, tu vas <b>fabriquer une machine qui apprend toute seule</b>. Pas de programmation : seulement des bâtonnets, des gobelets et des jetons. Voyons le rôle de chaque élément.',sel:null},
+ {t:'🥢 Les bâtonnets : la situation',h:`Il y a <b>${S.sticks} bâtonnets</b>. À chaque tour, on en retire <b>1 ou 2</b>. ${ruleText()} Le nombre de bâtonnets restants décrit la situation du jeu : en IA, on parle d’<b>état</b>.`,sel:'.stickrow'},
+ {t:'🥛 Les gobelets : la mémoire',h:'La machine a <b>un gobelet pour chaque situation possible</b> : le gobelet 5 sert quand il reste 5 bâtonnets, etc. C’est sa <b>mémoire</b>. Au départ, elle ne sait rien.',sel:'.brainrow .cuprow'},
+ {t:'🔵🔴 Les jetons : les coups possibles',h:'Dans chaque gobelet, des jetons : <b class="cb" style="color:#7ea3ff">bleu = retirer 1 bâtonnet</b>, <b style="color:#ff8b86">rouge = retirer 2</b>. Plus un coup a de jetons, plus la machine a de chances de le jouer. En IA : les <b>actions</b> et leurs probabilités. La barre sous chaque gobelet montre ces chances.',sel:'.brainrow .col .jetons'},
+ {t:'📦 La réserve',h:'Les jetons de réserve servent à <b>récompenser</b> la machine. Les jetons retirés après une défaite y retournent.',sel:'.resv'},
+ {t:'🎲 Comment la machine joue',h:'Elle <b>ne réfléchit pas</b> : elle ouvre le gobelet qui correspond au nombre de bâtonnets, <b>pioche un jeton les yeux fermés</b> et obéit à sa couleur. Le jeton est posé de côté pour garder la trace de ses coups.',sel:'.boardcard'},
+ {t:'🏆 Récompenser ou punir',h:'À la fin de la partie : si la machine a <b>gagné</b>, ses jetons jouées reviennent avec un jeton en plus (<b>récompense</b>). Si elle a <b>perdu</b>, ils sont retirés (<b>punition</b>). Rien d’autre ! À toi de l’entraîner : <b>20 à 30 minutes de jeu</b> sont nécessaires pour qu’elle devienne forte.',sel:null}];}
+function showTour(i){
+  const T=TOUR();if(i<0)i=0;
+  if(i>=T.length){endTour();return;}
+  TOURI=i;$$('.spot').forEach(e=>e.classList.remove('spot'));
+  const s=T[i];
+  if(s.sel){const e=$(s.sel);if(e){e.classList.add('spot');e.scrollIntoView({block:'center',behavior:'smooth'});}}
+  $('#tour-root').innerHTML=`<div class="tour"><h3>${s.t}</h3><p>${s.h}</p><div class="tb"><span class="st">Étape ${i+1} / ${T.length}</span><button class="btn small ghost" data-act="tourskip">Passer</button><button class="btn small ghost" data-act="tourprev" ${i===0?'disabled':''}>◀</button><button class="btn small" data-act="tournext">${i===T.length-1?'Commencer à jouer ▶':'Suivant ▶'}</button></div></div>`;
+}
+function removeTour(){TOURI=-1;$('#tour-root').innerHTML='';$$('.spot').forEach(e=>e.classList.remove('spot'));}
+function endTour(){removeTour();if(G&&G.locked){G.locked=false;window.scrollTo({top:0,behavior:'smooth'});newGame();}}
+
+/* ================= DÉBRIEF ================= */
+function showDebrief(){
+  const P=G.players,bi=P.map((p,i)=>p.brain?i:-1).filter(i=>i>=0);if(!bi.length)return;
+  let h='<h2>📊 Bilan : qu’a appris l’IA ?</h2><div class="two"><div>';
+  bi.forEach(i=>{const b=P[i].brain;let rare=0;for(let n=2;n<=b.N;n++){const t=b.cups[n].b+b.cups[n].r;if(t&&(b.cups[n].b/t<0.15||b.cups[n].r/t<0.15))rare++;}
+    h+=`<h3>1 · La mémoire de ${esc(P[i].name)} (${b.games} partie${b.games>1?"s":""})</h3><div class="cuprow ro" style="--n:${b.N};margin-bottom:6px">${cupsHTML(b)}</div><p class="small">Dans <b>${rare}</b> gobelet${rare>1?'s':''} sur ${b.N-1}, un des deux coups est devenu très rare (moins de 15 % de chances). ${S.keepOne?'Aucune couleur n’a totalement disparu grâce au garde-fou.':''}</p>`;});
+  h+='</div><div><h3>2 · Qui progresse au fil du temps ?</h3>';
+  const ser=bi.map(i=>({pts:G.levels[i].map(p=>({x:p.g,y:p.v})),color:i?P1C:P0C,w:3}));
+  const xl=Math.max(...bi.map(i=>P[i].brain.games));
+  h+=chartSVG(ser,xl,'parties d’entraînement')+`<div class="legend">${bi.map(i=>`<span><i style="background:${i?P1C:P0C}"></i>Niveau de ${esc(P[i].name)} (vs hasard)</span>`).join('')}</div>`;
+  if(G.mode!=='mm'&&G.series.length>2){
+    const mi=bi[0];h+=`<h3 style="margin-top:12px">Victoires de la machine contre ${esc(P[0].name)} (10 dernières parties)</h3>`+chartSVG([{pts:movAvg(G.series,mi,10),color:'#1f5eff',w:3}],G.series.length,'parties');
+  }
+  h+='</div></div><h3>3 · Pour réfléchir ensemble</h3>';
+  ['Quelle est la composition finale des gobelets ? Certaines couleurs ont-elles totalement disparu ?','Qui gagne le plus de parties au fil du temps : la machine ou l’humain ? Quand l’inversion se produit-elle ?','Qu’est-ce que cela veut dire ? Comment la machine a-t-elle appris ?','Combien de parties faut-il pour que la machine soit performante ?','Comment accélérer son entraînement ?','Que se serait-il passé si les jetons n’avaient pas la même taille ?'].forEach((q,i)=>{h+=`<div class="q">${i<3?'🔍':'💬'} ${q}</div>`;});
+  h+='<h3 style="margin-top:14px">Expériences</h3><div class="mrow">';
+  if(G.mode==='hm'||G.mode==='demo')h+=`<button class="btn" data-act="train" data-from="debrief" data-n="100">🏋 Entraîner la machine seule ×100</button>`;
+  h+=S.bias===1?`<button class="btn dark" data-act="setbias" data-v="2">⚖️ Essayer avec des jetons bleus 2× plus gros</button>`:`<button class="btn dark" data-act="setbias" data-v="1">⚖️ Revenir à des jetons identiques</button>`;
+  h+='<button class="btn ghost" data-act="closemodal">Fermer</button></div>';
+  openModal(h,true);
+}
+
+/* ================= DUEL D'ÉQUIPES ================= */
+function newTeam(i){const cups={};for(let n=1;n<=S.sticks;n++)cups[n]={b:S.init,r:n===1?0:S.init};return{name:i?'Équipe Noire':'Équipe Jaune',cups,reward:S.reward,punish:S.punish,learn:true,locked:false,N:S.sticks};}
+function stp(i,n,c,v){return `<span class="stp"><button class="mini" data-act="adj" data-t="${i}" data-n="${n}" data-c="${c}" data-d="-1">−</button><i class="j big ${c}"></i><b>${v}</b><button class="mini" data-act="adj" data-t="${i}" data-n="${n}" data-c="${c}" data-d="1">+</button></span>`;}
+function teamInner(i){
+  const t=DT[i];
+  let h=`<input class="nm2" data-bind="tname" data-t="${i}" value="${esc(t.name)}" maxlength="22">`;
+  if(t.locked)return h+`<div class="lockbox">🔒 Cerveau verrouillé<br><span class="small" style="font-weight:500">Les réglages de cette équipe sont cachés.</span><br><br><button class="btn small ghost" data-act="unlock" data-t="${i}">Déverrouiller</button></div>`;
+  const o=(v,tx,sel)=>`<option value="${v}" ${String(sel)===String(v)?'selected':''}>${tx}</option>`;
+  h+=`<p class="small" style="margin:8px 0 4px">Compose le <b>cerveau de départ</b> : combien de jetons dans chaque gobelet ? (<i class="j b"></i> retire 1 · <i class="j r"></i> retire 2)</p>`;
+  let rows='',empty=0;
+  for(let n=t.N;n>=1;n--){const c=t.cups[n];if(c.b+c.r===0)empty++;rows+=`<div class="trow"><span class="tn">Gobelet <b>${n}</b></span>${stp(i,n,'b',c.b)}${n>=2?stp(i,n,'r',c.r):'<span class="stp none">—</span>'}</div>`;}
+  h+=rows+(empty?`<div class="warn">⚠️ ${empty} gobelet${empty>1?'s':''} vide${empty>1?'s':''} : la machine y jouera au hasard.</div>`:'');
+  h+=`<div class="mrow" style="margin-top:8px"><button class="btn small ghost" data-act="preset" data-t="${i}" data-p="neutral">Neutre</button><button class="btn small ghost" data-act="preset" data-t="${i}" data-p="random">Au hasard</button><button class="btn small ghost" data-act="preset" data-t="${i}" data-p="blue">Tout bleu</button><button class="btn small ghost" data-act="preset" data-t="${i}" data-p="red">Tout rouge</button></div>
+  <div class="tcfg"><label class="small"><b>Apprentissage</b><select data-bind="tlearn" data-t="${i}">${o(1,'La machine apprend',t.learn?1:0)}${o(0,'Cerveau figé (n’apprend pas)',t.learn?1:0)}</select></label>
+  <label class="small"><b>Récompense</b><select data-bind="treward" data-t="${i}">${[0,1,2,3].map(v=>o(v,'+'+v,t.reward)).join('')}</select></label>
+  <label class="small"><b>Punition</b><select data-bind="tpunish" data-t="${i}">${[0,1,2,3].map(v=>o(v,'−'+v,t.punish)).join('')}</select></label></div>
+  <button class="btn dark small" data-act="lock" data-t="${i}">🔒 Valider et cacher</button>`;
+  return h;
+}
+function renderDuelSetup(){
+  setTitle('Duel d’équipes');
+  if(!DT||DT[0].N!==S.sticks)DT=[newTeam(0),newTeam(1)];
+  const o=(v,tx,sel)=>`<option value="${v}" ${String(sel)===String(v)?'selected':''}>${tx}</option>`;
+  main.innerHTML=`<div class="card yl" style="margin-bottom:14px"><b>Comment ça marche ?</b> Chaque équipe compose le <b>cerveau de départ</b> de sa machine (le contenu de ses gobelets) et choisit sa façon d’apprendre. Une fois validées, les deux machines <b>s’affrontent toutes seules</b> sur de nombreuses parties, en apprenant au fil des victoires et des défaites. Chaque équipe peut cacher sa configuration à l’autre.</div>
+  <div class="duelcfg"><div class="team t0" id="team0">${teamInner(0)}</div><div class="team t1" id="team1">${teamInner(1)}</div></div>
+  <div class="card" style="margin-top:14px;display:flex;gap:16px;align-items:end;flex-wrap:wrap">
+    <label style="font-weight:700;font-size:14px">Nombre de parties<br><select data-bind="dn" style="min-width:170px">${[20,50,100,200,500,1000,5000].map(v=>o(v,v+' parties',DO.n)).join('')}</select></label>
+    <div class="small mut" style="flex:1;min-width:240px">Règle : ${ruleText()} · ${S.sticks} bâtonnets · départ : ${S.starter==='alt'?'en alternance':S.starter==='p0'?'toujours l’équipe jaune':'toujours l’équipe noire'} (modifiable dans les réglages)</div>
+    <button class="btn big" data-act="startduel">⚔️ Lancer le duel</button></div>`;
+}
+function startDuel(){
+  const brains=DT.map(t=>new Brain({sticks:S.sticks,cups:t.cups,init:S.init,reward:t.reward,punish:t.punish,keepOne:S.keepOne,reserve:S.reserve,bias:S.bias,learn:t.learn}));
+  D={brains,n:+DO.n,done:0,wins:[0,0],series:[],levels:brains.map(b=>[{g:0,v:level(b,S.sticks,S.last,500)}]),speed:'normal',paused:false,finished:false,timer:null,names:DT.map(t=>t.name),every:Math.max(1,Math.floor(DO.n/60))};
+  go('duelRun');
+}
+function renderDuelRun(){
+  setTitle('Duel d’équipes');
+  main.innerHTML=`<div class="duelhead">
+    <div class="dteam t0"><div class="dn">${esc(D.names[0])}</div><div class="dw" id="w0">0</div><div class="dbar"><i id="bar0" style="width:0"></i></div></div>
+    <div class="dmid"><div class="vsbig">VS</div><div id="dprog" class="small"></div><div class="pbar2"><i id="dpb" style="width:0"></i></div></div>
+    <div class="dteam t1"><div class="dn">${esc(D.names[1])}</div><div class="dw" id="w1">0</div><div class="dbar"><i id="bar1" style="width:0"></i></div></div></div>
+  <div class="card"><b>Niveau de chaque machine au fil de l’entraînement</b> <span class="small mut">(% de victoires face à un adversaire qui joue au hasard)</span><div id="dchart"></div><div class="legend"><span><i style="background:${P0C}"></i>${esc(D.names[0])}</i></span><span><i style="background:${P1C}"></i>${esc(D.names[1])}</span></div></div>
+  <div class="card" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center" id="dctl">
+    <b>Vitesse :</b><button class="btn small ghost" data-act="dspeed" data-v="slow">🐢 Lent</button><button class="btn small" data-act="dspeed" data-v="normal">Normal</button><button class="btn small ghost" data-act="dspeed" data-v="fast">Rapide</button>
+    <button class="btn small ghost" data-act="dspeed" data-v="instant">⚡ Instantané</button><span class="sp"></span><button class="btn small dark" data-act="dpause">⏸ Pause</button></div>
+  <div id="dresult"></div>`;
+  duelUpdate();D.timer=setInterval(duelTick,80);
+}
+function duelTick(){
+  if(D.paused||D.finished)return;
+  const per={slow:1,normal:6,fast:40,instant:1e9}[D.speed];let k=0;
+  while(k<per&&D.done<D.n){
+    const st=starterFor(D.done),r=playGame(S.sticks,S.last,D.brains,st);learnFrom(D.brains,r);
+    D.wins[r.winner]++;D.series.push(r.winner);D.done++;k++;
+    if(D.done%D.every===0||D.done===D.n)D.brains.forEach((b,i)=>D.levels[i].push({g:D.done,v:level(b,S.sticks,S.last,300)}));
+  }
+  duelUpdate();
+  if(D.done>=D.n){D.finished=true;clearInterval(D.timer);D.timer=null;duelFinish();}
+}
+function duelUpdate(){
+  if(!$('#w0'))return;
+  $('#w0').textContent=D.wins[0];$('#w1').textContent=D.wins[1];
+  const d=Math.max(1,D.done);$('#bar0').style.width=(D.wins[0]/d*100)+'%';$('#bar1').style.width=(D.wins[1]/d*100)+'%';
+  $('#dprog').textContent=`Partie ${D.done} / ${D.n}`;$('#dpb').style.width=(D.done/D.n*100)+'%';
+  $('#dchart').innerHTML=chartSVG(D.levels.map((lv,i)=>({pts:lv.map(p=>({x:p.g,y:p.v})),color:i?P1C:P0C,w:3.5})),D.n,'parties');
+}
+function duelFinish(){
+  const [a,b]=D.wins,tail=Math.max(1,Math.floor(D.n*0.2)),rec=D.series.slice(-tail),ra=rec.filter(x=>x===0).length,rb=rec.length-ra;
+  const lv=D.levels.map(l=>Math.round(l[l.length-1].v*100));
+  const win=a===b?-1:(a>b?0:1);
+  const bR=(brain,label)=>{return `<div class="small"><b>${label}</b></div><div class="cuprow ro" style="--n:${brain.N};margin-bottom:8px">${cupsHTML(brain)}</div>`;};
+  const sb=i=>{const t=DT[i];return new Brain({sticks:S.sticks,cups:D.brains[i].start,init:S.init,reward:0,punish:0,keepOne:true,reserve:0,bias:S.bias});};
+  $('#dresult').innerHTML=`<div class="verdict"><div class="vt">${win<0?'🤝 Égalité !':`🏆 ${esc(D.names[win])} remporte le duel !`}</div><div style="font-size:20px;margin-top:4px"><b>${a}</b> – <b>${b}</b> sur ${D.n} parties</div></div>
+  <table class="st"><tr><th></th><th>${esc(D.names[0])}</th><th>${esc(D.names[1])}</th></tr>
+  <tr><td>Victoires au total</td><td><b>${a}</b></td><td><b>${b}</b></td></tr>
+  <tr><td>Victoires sur les ${tail} dernières parties</td><td><b>${ra}</b></td><td><b>${rb}</b></td></tr>
+  <tr><td>Niveau final (face à un adversaire au hasard)</td><td><b>${lv[0]} %</b></td><td><b>${lv[1]} %</b></td></tr></table>
+  <div class="mrow"><button class="btn" data-act="dreveal">👀 Révéler les cerveaux (avant / après)</button><button class="btn dark" data-act="drematch">🔁 Revanche (mêmes cerveaux de départ)</button><button class="btn ghost" data-act="dedit">✏️ Modifier les équipes</button></div><div id="dbrains"></div>`;
+  D._sb=sb;$('#dctl').style.display='none';
+}
+function duelReveal(){
+  let h='<div class="duelcfg" style="margin-top:14px">';
+  [0,1].forEach(i=>{const bs=D._sb(i);h+=`<div class="team t${i}"><b style="font-size:18px">${esc(D.names[i])}</b>
+    <div class="small" style="margin-top:6px"><b>Au départ</b> (apprentissage : ${DT[i].learn?'oui':'non'}, récompense +${DT[i].reward}, punition −${DT[i].punish})</div><div class="cuprow ro" style="--n:${bs.N}">${cupsHTML(bs)}</div>
+    <div class="small" style="margin-top:8px"><b>Après ${D.n} parties</b></div><div class="cuprow ro" style="--n:${bs.N}">${cupsHTML(D.brains[i])}</div></div>`;});
+  $('#dbrains').innerHTML=h+'</div>';
+  $('#dbrains').scrollIntoView({behavior:'smooth'});
+}
+
+/* ================= ÉVÉNEMENTS ================= */
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-act]');if(!a)return;
+  const act=a.dataset.act,d=a.dataset;
+  if(act==='bgclose'){if(e.target===a)closeModal();return;}
+  switch(act){
+  case 'home':go('home');break;
+  case 'play':go('play',d.mode);break;
+  case 'duel':go('duelSetup');break;
+  case 'settings':openSettings();break;
+  case 'savesettings':saveSettingsFromForm();break;
+  case 'defaultsettings':Object.assign(S,DEFAULTS);saveSettings();closeModal();openSettings();break;
+  case 'closemodal':closeModal();break;
+  case 'resume':if(d.yes==='0')clearSession(d.mode);launch(d.mode,d.yes==='1'?readSession(d.mode):null);break;
+  case 'take':humanMove(+d.t);break;
+  case 'draw':if(G&&G.phase==='await-draw')machineDraw();break;
+  case 'cupclick':if(G&&G.phase==='await-draw'&&a.classList.contains('clickable'))machineDraw();break;
+  case 'apply':if(G&&G.phase==='await-apply')applyMove(G.turn,G.lastDraw.take);break;
+  case 'learn':applyLearning();break;
+  case 'newgame':if(G&&G.phase!=='human')newGame();break;
+  case 'pause':G.paused=!G.paused;if(G.phase==='done'){applyLearningControls();}break;
+  case 'hint':showCoach(coachHint());break;
+  case 'debrief':showDebrief();break;
+  case 'batch':runBatch(+d.n);break;
+  case 'train':{const n=d.n?+d.n:+$('#trainN').value;train(n);if(d.from==='debrief')showDebrief();break;}
+  case 'setbias':S.bias=+d.v;saveSettings();G.players.forEach(p=>{if(p.brain)p.brain.bias=S.bias;});refreshCups();refreshStats();showDebrief();break;
+  case 'resetbrain':
+    if(G.mode==='hh'){G.scores=[0,0];G.series=[];G.gameNo=0;newGame();break;}
+    if(confirm('Remettre la machine à zéro ? Tout son apprentissage sera perdu.')){clearSession(G.mode);launch(G.mode,null);}break;
+  case 'tournext':showTour(TOURI+1);break;
+  case 'tourprev':showTour(TOURI-1);break;
+  case 'tourskip':endTour();break;
+  case 'adj':{const t=DT[+d.t],c=t.cups[+d.n];c[d.c]=Math.max(0,Math.min(9,c[d.c]+ +d.d));$('#team'+d.t).innerHTML=teamInner(+d.t);break;}
+  case 'preset':{const t=DT[+d.t];for(let n=1;n<=t.N;n++){const c=t.cups[n];
+      if(d.p==='neutral'){c.b=S.init;c.r=n===1?0:S.init;}
+      else if(d.p==='random'){c.b=Math.floor(Math.random()*6);c.r=n===1?0:Math.floor(Math.random()*6);if(c.b+c.r===0)c.b=1;}
+      else if(d.p==='blue'){c.b=4;c.r=0;}else{c.b=n===1?4:0;c.r=n===1?0:4;}}
+    $('#team'+d.t).innerHTML=teamInner(+d.t);break;}
+  case 'lock':DT[+d.t].locked=true;$('#team'+d.t).innerHTML=teamInner(+d.t);break;
+  case 'unlock':DT[+d.t].locked=false;$('#team'+d.t).innerHTML=teamInner(+d.t);break;
+  case 'startduel':startDuel();break;
+  case 'dspeed':D.speed=d.v;$$('#dctl [data-act=dspeed]').forEach(b=>b.classList.toggle('ghost',b.dataset.v!==d.v));break;
+  case 'dpause':D.paused=!D.paused;a.textContent=D.paused?'▶ Reprendre':'⏸ Pause';break;
+  case 'dreveal':duelReveal();break;
+  case 'drematch':startDuel();break;
+  case 'dedit':go('duelSetup');break;
+  }
+});
+function applyLearningControls(){
+  if(G.paused){setControls('<button class="btn" data-act="pause">▶ Reprendre</button><button class="btn big" data-act="newgame">▶ Partie suivante</button>');}
+  else{setControls('<button class="btn" data-act="pause">⏸ Pause</button><span class="mut small">La partie suivante démarre toute seule…</span>');later(newGame,1200);}
+}
+document.addEventListener('change',e=>{
+  const el=e.target.closest('[data-bind]');if(!el)return;const b=el.dataset.bind,v=el.value;
+  if(b==='help')setHelp(+v);
+  else if(b==='speed'){G.speed=v;kick();}
+  else if(b==='pname'){G.players[+el.dataset.i].name=v.trim()||'Joueur';saveSession();}
+  else if(b==='tname'){DT[+el.dataset.t].name=v.trim()||'Équipe';}
+  else if(b==='tlearn'){DT[+el.dataset.t].learn=v==='1';}
+  else if(b==='treward'){DT[+el.dataset.t].reward=+v;}
+  else if(b==='tpunish'){DT[+el.dataset.t].punish=+v;}
+  else if(b==='dn'){DO.n=+v;}
+});
+
+go('home');
+</script>
+
+<div id="testbar">🧪 <b>Test</b> · hauteur du message <input type="range" id="ghr" min="140" max="460" step="10" value="250"> <span id="ghv">250 px</span></div>
+<script>
+(function(){
+  const r=document.getElementById('ghr'),v=document.getElementById('ghv');
+  r.addEventListener('input',()=>{document.documentElement.style.setProperty('--gh',r.value+'px');v.textContent=r.value+' px';});
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-act=grecap]');const p=document.getElementById('gpop');
+    if(b&&p){p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden));b.textContent=p.hidden?'▾ Rappel':'▴ Rappel';return;}
+    if(p&&!p.hidden&&!e.target.closest('#gpop')){p.hidden=true;const bb=document.querySelector('.gbtn');if(bb){bb.textContent='▾ Rappel';bb.setAttribute('aria-expanded','false');}}
+  });
+  /* remet le message en haut à chaque nouvelle étape */
+  new MutationObserver(()=>{const g=document.getElementById('guide');if(g)g.scrollTop=0;}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+</body>
+</html>
